@@ -3,7 +3,6 @@ import numpy as np
 import pandas as pd
 import joblib
 import matplotlib.pyplot as plt
-import datetime
 
 # ---------------- LOAD MODEL ----------------
 model = joblib.load("traffic_congestion_model.pkl")
@@ -35,24 +34,21 @@ st.subheader("🛠️ Traffic Inputs")
 col1, col2, col3, col4 = st.columns(4)
 
 with col1:
-    time_input = st.time_input(
-        "🕒 Time of Day",
-        value=datetime.time(9, 0)  # 09:00 AM default
-    )
-    # Convert time to hour (float)
-    hour = time_input.hour + time_input.minute / 60
+    hour_12 = st.selectbox("🕒 Hour", list(range(1, 13)))
 
 with col2:
+    am_pm = st.selectbox("⏱️ AM / PM", ["AM", "PM"])
+
+with col3:
     day_name = st.selectbox(
         "📅 Day of Week",
         ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
     )
 
-with col3:
+with col4:
     avg_speed = st.slider("🚗 Avg Speed (km/h)", 5, 100, 40)
 
-with col4:
-    road_capacity = st.slider("🛣️ Road Capacity", 500, 5000, 3000)
+road_capacity = st.slider("🛣️ Road Capacity", 500, 5000, 3000)
 
 dark_mode = st.toggle("🌙 Dark Mode")
 
@@ -67,7 +63,13 @@ if dark_mode:
         unsafe_allow_html=True
     )
 
-st.info("⬆️ Fill the inputs above, then click **Predict Traffic Congestion**.")
+st.info("⬆️ Select time (AM/PM) and other inputs, then click **Predict Traffic Congestion**.")
+
+# ---------------- TIME CONVERSION (AM/PM → 24 HR) ----------------
+if am_pm == "AM":
+    hour = hour_12 % 12        # 12 AM → 0
+else:
+    hour = (hour_12 % 12) + 12 # 12 PM → 12
 
 # ---------------- FEATURE ENGINEERING ----------------
 day_map = {

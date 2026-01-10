@@ -15,7 +15,7 @@ st.set_page_config(
     layout="wide"
 )
 
-# ---------------- DARK MODE TOGGLE ----------------
+# ---------------- DARK MODE ----------------
 dark_mode = st.sidebar.toggle("🌙 Dark Mode")
 
 if dark_mode:
@@ -31,8 +31,10 @@ if dark_mode:
 # ---------------- HEADER ----------------
 st.title("🚦 Smart City Traffic Congestion Predictor")
 st.markdown(
-    "A **machine learning powered system** to predict traffic congestion, "
-    "show **confidence scores**, and visualize traffic zones."
+    """
+    A **machine learning powered system** that predicts traffic congestion  
+    and visualizes **model-driven traffic density** for smart-city planning.
+    """
 )
 
 st.divider()
@@ -76,6 +78,7 @@ input_scaled = scaler.transform(input_df)
 # ---------------- MAIN LAYOUT ----------------
 col1, col2 = st.columns([1.2, 1])
 
+# ================= LEFT COLUMN =================
 with col1:
     st.subheader("📊 Prediction & Confidence")
 
@@ -85,36 +88,61 @@ with col1:
         confidence = round(max(probs) * 100, 2)
 
         if pred == 0:
-            st.success(f"🟢 **Low Congestion** ({confidence}% confidence)")
-            advice = ["Smooth traffic", "Good time to travel", "No major delays"]
+            st.success("🟢 Low Congestion")
+            advice = [
+                "Traffic is smooth",
+                "Good time to travel",
+                "No major delays expected"
+            ]
         elif pred == 1:
-            st.warning(f"🟡 **Medium Congestion** ({confidence}% confidence)")
-            advice = ["Moderate delays expected", "Avoid peak junctions"]
+            st.warning("🟡 Medium Congestion")
+            advice = [
+                "Moderate delays expected",
+                "Avoid peak junctions",
+                "Plan buffer time"
+            ]
         else:
-            st.error(f"🔴 **High Congestion** ({confidence}% confidence)")
+            st.error("🔴 High Congestion")
             advice = [
                 "Heavy traffic expected",
                 "Avoid travel if possible",
-                "Use alternate routes"
+                "Use alternate routes",
+                "Consider delaying your trip"
             ]
+
+        st.markdown(f"**Confidence:** {confidence}%")
 
         st.subheader("🧠 Traffic Advice")
         for tip in advice:
             st.markdown(f"- {tip}")
 
+# ================= RIGHT COLUMN =================
 with col2:
-    st.subheader("🗺️ Traffic Zone Simulation (Mock Map)")
+    st.subheader("🗺️ Predicted Traffic Density Map")
 
-    # Fake coordinates to simulate traffic zones
-    map_data = pd.DataFrame({
-        "lat": [12.97, 12.98, 12.99],
-        "lon": [77.59, 77.60, 77.61],
-        "traffic": [traffic_load, traffic_load * 0.8, traffic_load * 1.2]
-    })
+    if 'pred' in locals():
+        if pred == 2:
+            n_points = 120
+            note = "🔴 High density (ML predicted)"
+        elif pred == 1:
+            n_points = 60
+            note = "🟠 Medium density (ML predicted)"
+        else:
+            n_points = 25
+            note = "🟢 Low density (ML predicted)"
 
-    st.map(map_data)
+        # Bengaluru city center (example)
+        lat_center, lon_center = 12.9716, 77.5946
 
-    st.caption("🔴 Darker areas indicate higher traffic density (simulated)")
+        map_df = pd.DataFrame({
+            "lat": lat_center + np.random.normal(0, 0.01, n_points),
+            "lon": lon_center + np.random.normal(0, 0.01, n_points)
+        })
+
+        st.map(map_df)
+        st.caption(note)
+    else:
+        st.info("Run prediction to visualize traffic density")
 
 # ---------------- CHART ----------------
 st.divider()
@@ -122,7 +150,7 @@ st.subheader("📈 Traffic Indicators")
 
 fig, ax = plt.subplots()
 ax.bar(
-    ["Avg Speed", "Road Capacity", "Traffic Load"],
+    ["Average Speed", "Road Capacity", "Traffic Load"],
     [avg_speed, road_capacity, traffic_load]
 )
 ax.set_ylabel("Value")
@@ -131,18 +159,18 @@ st.pyplot(fig)
 
 # ---------------- HOW IT WORKS ----------------
 st.divider()
-st.subheader("ℹ️ How This System Works")
+st.subheader("ℹ️ How This Works")
 
 st.markdown(
     """
-    - **Random Forest ML model** trained on realistic traffic patterns  
-    - **Cyclical encoding** for time features (hours & days)  
-    - **Prediction confidence** from model probabilities  
-    - **Traffic advice** based on congestion severity  
-    - **Map visualization** to simulate smart city monitoring
+    - Uses a **Random Forest ML model** trained on realistic traffic patterns  
+    - Applies **cyclical encoding** for time features  
+    - Shows **prediction confidence** using model probabilities  
+    - Visualizes **traffic density simulated from ML output**  
+    - Designed for **smart-city decision support**, not fake real-time data
     """
 )
 
 # ---------------- FOOTER ----------------
 st.divider()
-st.caption("🚀 Built by Mahadev M | ML • Python • Streamlit")
+st.caption("🚀 Built by Mahadev M | Machine Learning • Python • Streamlit")

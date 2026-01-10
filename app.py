@@ -3,6 +3,7 @@ import numpy as np
 import pandas as pd
 import joblib
 import matplotlib.pyplot as plt
+import datetime
 
 # ---------------- LOAD MODEL ----------------
 model = joblib.load("traffic_congestion_model.pkl")
@@ -34,7 +35,12 @@ st.subheader("🛠️ Traffic Inputs")
 col1, col2, col3, col4 = st.columns(4)
 
 with col1:
-    hour = st.slider("🕒 Hour of Day", 0, 23, 12)
+    time_input = st.time_input(
+        "🕒 Time of Day",
+        value=datetime.time(9, 0)  # 09:00 AM default
+    )
+    # Convert time to hour (float)
+    hour = time_input.hour + time_input.minute / 60
 
 with col2:
     day_name = st.selectbox(
@@ -163,5 +169,5 @@ if st.session_state.predicted:
 st.divider()
 st.caption(
     "⚠️ Traffic map is a simulated visualization.\n\n"
-    "🚀 Built by Mahadev M | ML • Python • Streamlit"
+    "🚀 Built by Mahadev M | Machine Learning • Python • Streamlit"
 )

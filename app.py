@@ -19,28 +19,38 @@ st.set_page_config(
 if "predicted" not in st.session_state:
     st.session_state.predicted = False
 
-# ---------------- SIDEBAR ----------------
-st.sidebar.header("🛠️ Traffic Inputs")
-
-dark_mode = st.sidebar.toggle("🌙 Dark Mode")
-
-hour = st.sidebar.slider("🕒 Hour of Day", 0, 23, 12)
-
-day_name = st.sidebar.selectbox(
-    "📅 Day of Week",
-    ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+# ---------------- HEADER ----------------
+st.title("🚦 Smart City Traffic Congestion Predictor")
+st.markdown(
+    "Predict **traffic congestion** using machine learning with confidence scores "
+    "and traffic density visualization."
 )
 
-day_map = {
-    "Monday": 0, "Tuesday": 1, "Wednesday": 2,
-    "Thursday": 3, "Friday": 4, "Saturday": 5, "Sunday": 6
-}
-day = day_map[day_name]
+st.divider()
 
-avg_speed = st.sidebar.slider("🚗 Average Speed (km/h)", 5, 100, 40)
-road_capacity = st.sidebar.slider("🛣️ Road Capacity", 500, 5000, 3000)
+# ---------------- INPUT SECTION (INLINE – NO SIDEBAR) ----------------
+st.subheader("🛠️ Traffic Inputs")
 
-# ---------------- DARK MODE STYLE ----------------
+col1, col2, col3, col4 = st.columns(4)
+
+with col1:
+    hour = st.slider("🕒 Hour of Day", 0, 23, 12)
+
+with col2:
+    day_name = st.selectbox(
+        "📅 Day of Week",
+        ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    )
+
+with col3:
+    avg_speed = st.slider("🚗 Avg Speed (km/h)", 5, 100, 40)
+
+with col4:
+    road_capacity = st.slider("🛣️ Road Capacity", 500, 5000, 3000)
+
+dark_mode = st.toggle("🌙 Dark Mode")
+
+# ---------------- DARK MODE ----------------
 if dark_mode:
     st.markdown(
         """
@@ -51,18 +61,15 @@ if dark_mode:
         unsafe_allow_html=True
     )
 
-# ---------------- HEADER ----------------
-st.title("🚦 Smart City Traffic Congestion Predictor")
-st.markdown(
-    "A **machine learning powered system** to predict traffic congestion, "
-    "show **confidence scores**, and visualize **traffic density**."
-)
-
-st.info("👈 Fill all inputs from the sidebar, then click **Predict Traffic Congestion**.")
-
-st.divider()
+st.info("⬆️ Fill the inputs above, then click **Predict Traffic Congestion**.")
 
 # ---------------- FEATURE ENGINEERING ----------------
+day_map = {
+    "Monday": 0, "Tuesday": 1, "Wednesday": 2,
+    "Thursday": 3, "Friday": 4, "Saturday": 5, "Sunday": 6
+}
+day = day_map[day_name]
+
 hour_sin = np.sin(2 * np.pi * hour / 24)
 hour_cos = np.cos(2 * np.pi * hour / 24)
 day_sin = np.sin(2 * np.pi * day / 7)
@@ -83,12 +90,13 @@ input_scaled = scaler.transform(input_df)
 if st.button("🚀 Predict Traffic Congestion"):
     st.session_state.predicted = True
 
-# ---------------- RESULTS (ONLY AFTER CLICK) ----------------
+# ---------------- RESULTS ----------------
 if st.session_state.predicted:
 
-    col1, col2 = st.columns([1.2, 1])
+    st.divider()
+    colA, colB = st.columns([1.2, 1])
 
-    with col1:
+    with colA:
         st.subheader("📊 Prediction & Confidence")
 
         pred = model.predict(input_scaled)[0]
@@ -96,21 +104,21 @@ if st.session_state.predicted:
         confidence = round(max(probs) * 100, 2)
 
         if pred == 0:
-            st.success(f"🟢 **Low Congestion** ({confidence}% confidence)")
+            st.success(f"🟢 Low Congestion ({confidence}% confidence)")
             advice = [
                 "Traffic is smooth",
                 "Good time to travel",
                 "No major delays expected"
             ]
         elif pred == 1:
-            st.warning(f"🟡 **Medium Congestion** ({confidence}% confidence)")
+            st.warning(f"🟡 Medium Congestion ({confidence}% confidence)")
             advice = [
                 "Moderate delays expected",
                 "Avoid peak junctions",
-                "Plan extra buffer time"
+                "Plan buffer time"
             ]
         else:
-            st.error(f"🔴 **High Congestion** ({confidence}% confidence)")
+            st.error(f"🔴 High Congestion ({confidence}% confidence)")
             advice = [
                 "Heavy traffic expected",
                 "Avoid travel if possible",
@@ -121,10 +129,9 @@ if st.session_state.predicted:
         for tip in advice:
             st.markdown(f"- {tip}")
 
-    with col2:
-        st.subheader("🗺️ Predicted Traffic Density Map")
+    with colB:
+        st.subheader("🗺️ Traffic Density Map (Simulated)")
 
-        # Simulated traffic zones (Bengaluru)
         map_data = pd.DataFrame({
             "lat": [12.97, 12.98, 12.99, 13.00, 12.96],
             "lon": [77.59, 77.60, 77.61, 77.62, 77.58],
@@ -138,7 +145,6 @@ if st.session_state.predicted:
         })
 
         st.map(map_data)
-        st.caption("🔴 Darker regions indicate higher traffic density (simulated)")
 
     # ---------------- CHART ----------------
     st.divider()
@@ -146,17 +152,16 @@ if st.session_state.predicted:
 
     fig, ax = plt.subplots()
     ax.bar(
-        ["Average Speed", "Road Capacity", "Traffic Load"],
+        ["Avg Speed", "Road Capacity", "Traffic Load"],
         [avg_speed, road_capacity, traffic_load]
     )
     ax.set_ylabel("Value")
     ax.set_title("Traffic Indicator Overview")
-
     st.pyplot(fig)
 
 # ---------------- FOOTER ----------------
 st.divider()
 st.caption(
-    "⚠️ Traffic map is a simulated visualization for demonstration purposes.\n\n"
-    "🚀 Built by Mahadev M | Machine Learning • Python • Streamlit"
+    "⚠️ Traffic map is a simulated visualization.\n\n"
+    "🚀 Built by Mahadev M | ML • Python • Streamlit"
 )

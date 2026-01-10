@@ -15,11 +15,24 @@ st.set_page_config(
     layout="wide"
 )
 
+# ---------------- DARK MODE TOGGLE ----------------
+dark_mode = st.sidebar.toggle("🌙 Dark Mode")
+
+if dark_mode:
+    st.markdown(
+        """
+        <style>
+        body { background-color: #0e1117; color: white; }
+        </style>
+        """,
+        unsafe_allow_html=True
+    )
+
 # ---------------- HEADER ----------------
 st.title("🚦 Smart City Traffic Congestion Predictor")
 st.markdown(
-    "A machine learning powered system to **predict urban traffic congestion** "
-    "and provide **actionable traffic insights**."
+    "A **machine learning powered system** to predict traffic congestion, "
+    "show **confidence scores**, and visualize traffic zones."
 )
 
 st.divider()
@@ -60,58 +73,61 @@ input_df = pd.DataFrame([[
 
 input_scaled = scaler.transform(input_df)
 
-# ---------------- MAIN SECTION ----------------
+# ---------------- MAIN LAYOUT ----------------
 col1, col2 = st.columns([1.2, 1])
 
 with col1:
-    st.subheader("📊 Prediction Result")
+    st.subheader("📊 Prediction & Confidence")
 
     if st.button("🚀 Predict Traffic Congestion"):
-        prediction = model.predict(input_scaled)[0]
+        pred = model.predict(input_scaled)[0]
+        probs = model.predict_proba(input_scaled)[0]
+        confidence = round(max(probs) * 100, 2)
 
-        if prediction == 0:
-            st.success("🟢 **Low Congestion**")
-            advice = [
-                "Traffic is smooth 🚘",
-                "Good time to travel",
-                "No major delays expected"
-            ]
-        elif prediction == 1:
-            st.warning("🟡 **Medium Congestion**")
-            advice = [
-                "Expect moderate delays",
-                "Avoid peak junctions",
-                "Plan buffer time"
-            ]
+        if pred == 0:
+            st.success(f"🟢 **Low Congestion** ({confidence}% confidence)")
+            advice = ["Smooth traffic", "Good time to travel", "No major delays"]
+        elif pred == 1:
+            st.warning(f"🟡 **Medium Congestion** ({confidence}% confidence)")
+            advice = ["Moderate delays expected", "Avoid peak junctions"]
         else:
-            st.error("🔴 **High Congestion**")
+            st.error(f"🔴 **High Congestion** ({confidence}% confidence)")
             advice = [
-                "Heavy traffic expected 🚦",
+                "Heavy traffic expected",
                 "Avoid travel if possible",
-                "Use alternate routes",
-                "Consider delaying your trip"
+                "Use alternate routes"
             ]
 
-        # ---------------- TRAFFIC ADVICE ----------------
         st.subheader("🧠 Traffic Advice")
         for tip in advice:
             st.markdown(f"- {tip}")
 
 with col2:
-    st.subheader("📈 Traffic Indicators")
+    st.subheader("🗺️ Traffic Zone Simulation (Mock Map)")
 
-    indicators = {
-        "Average Speed": avg_speed,
-        "Road Capacity": road_capacity,
-        "Traffic Load": round(traffic_load, 2)
-    }
+    # Fake coordinates to simulate traffic zones
+    map_data = pd.DataFrame({
+        "lat": [12.97, 12.98, 12.99],
+        "lon": [77.59, 77.60, 77.61],
+        "traffic": [traffic_load, traffic_load * 0.8, traffic_load * 1.2]
+    })
 
-    fig, ax = plt.subplots()
-    ax.bar(indicators.keys(), indicators.values())
-    ax.set_ylabel("Value")
-    ax.set_title("Traffic Indicator Overview")
+    st.map(map_data)
 
-    st.pyplot(fig)
+    st.caption("🔴 Darker areas indicate higher traffic density (simulated)")
+
+# ---------------- CHART ----------------
+st.divider()
+st.subheader("📈 Traffic Indicators")
+
+fig, ax = plt.subplots()
+ax.bar(
+    ["Avg Speed", "Road Capacity", "Traffic Load"],
+    [avg_speed, road_capacity, traffic_load]
+)
+ax.set_ylabel("Value")
+ax.set_title("Traffic Indicator Overview")
+st.pyplot(fig)
 
 # ---------------- HOW IT WORKS ----------------
 st.divider()
@@ -119,16 +135,14 @@ st.subheader("ℹ️ How This System Works")
 
 st.markdown(
     """
-    - Uses **Random Forest Machine Learning model**
-    - Learns non-linear traffic patterns
-    - Applies **cyclical encoding** for time
-    - Detects **rush hours & traffic load**
-    - Designed for **smart city use-cases**
+    - **Random Forest ML model** trained on realistic traffic patterns  
+    - **Cyclical encoding** for time features (hours & days)  
+    - **Prediction confidence** from model probabilities  
+    - **Traffic advice** based on congestion severity  
+    - **Map visualization** to simulate smart city monitoring
     """
 )
 
 # ---------------- FOOTER ----------------
 st.divider()
-st.caption(
-    "🚀 Built by Mahadev M | Python • Scikit-learn • Streamlit"
-)
+st.caption("🚀 Built by Mahadev M | ML • Python • Streamlit")
